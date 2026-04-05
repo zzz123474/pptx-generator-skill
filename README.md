@@ -1,89 +1,69 @@
-# pptx-generator-skill
+# pptx-generator Skill
 
-**PptxGenJS Skill for CodeBuddy** — 专业的 PowerPoint 生成技能包，包含图片处理、颜色验证和工具库支持。
+**PptxGenJS Skill for CodeBuddy** — Generate, edit, and read PowerPoint presentations with best practices.
 
-## 特性
+## Version
 
-- **智能图片插入** — 自动等比缩放 + 缺失文件回退
-- **颜色自动校验** — 自动移除 `#` 前缀，防止 PPTX 文件损坏
-- **统一页码系统** — 圆形/胶囊样式页码角标
-- **网格布局计算器** — 一致性间距排版
-- **阴影工厂函数** — 防止对象复用 bug
+v1.1 — Optimized for image handling and color validation
 
-## 文件结构
+## What's New in v1.1
+
+### New Files
+- **`references/image-handling.md`** — Complete guide for image insertion: path rules, sizing modes, missing-image fallback
+- **`references/pptx-utils.js`** — Utility library with 7 helper functions
+
+### Updated Files
+- **`SKILL.md`** — Added Image Checklist, tool library references, `colorPalette()` in compile.js
+- **`references/pitfalls.md`** — Added Image-Related Pitfalls section
+
+### Utility Functions (`pptx-utils.js`)
+
+| Function | Purpose |
+|----------|---------|
+| `smartImage(slide, imgPath, x, y, w, h, opts)` | Smart image insertion with auto aspect-ratio + missing-file fallback |
+| `placeholder(slide, x, y, w, h, label)` | Draw a placeholder rectangle when image is missing |
+| `pageBadge(slide, pageNum, theme, opts)` | Add page number badge (circle or pill style) |
+| `colorPalette(primaryColors, extraColors)` | Validate colors at startup (auto-strips # prefix) |
+| `layoutGrid(opts)` | Grid calculator for consistent layout spacing |
+| `validateColors(colorObj)` | Batch validate hex colors |
+| `makeShadow(overrides)` | Shadow factory (prevents object reuse bugs) |
+
+## Quick Start
+
+```bash
+# Install dependencies
+npm install -g pptxgenjs
+pip install "markitdown[pptx]"
+
+# Copy utility library to your project
+cp references/pptx-utils.js slides/utils/
+```
+
+## Key Rules
+
+1. **Colors**: Always use 6-char hex WITHOUT `#` prefix (e.g., `"FF0000"`)
+2. **Images**: Use `smartImage()` from utils for all images
+3. **Page Numbers**: Use `pageBadge()` on every non-cover slide
+4. **Shadows**: Use `makeShadow()` factory to prevent object-reuse bugs
+5. **Paths**: Always use `path.join(__dirname, ...)` for portability
+
+## File Structure
 
 ```
 pptx-generator/
-├── SKILL.md                          # 技能主文档（完整规范）
-├── README.md                         # 本文件
-├── references/
-│   ├── slide-types.md                # 5 种幻灯片类型
-│   ├── design-system.md              # 设计系统（颜色、字体、样式）
-│   ├── editing.md                    # 编辑工作流
-│   ├── pitfalls.md                   # 常见陷阱与 QA 流程
-│   ├── pptxgenjs.md                  # PptxGenJS API 参考
-│   ├── image-handling.md             # 【新增】图片处理指南
-│   └── pptx-utils.js                 # 【新增】工具库源码
-└── .gitignore
+├── SKILL.md                          # Main skill definition
+├── README.md                         # This file
+├── .gitignore                        # Git ignore rules
+└── references/
+    ├── design-system.md              # Color palettes, fonts, style recipes
+    ├── editing.md                    # Template editing workflow
+    ├── image-handling.md             # [NEW] Image insertion guide
+    ├── pitfalls.md                   # QA process + common pitfalls + image pitfalls
+    ├── pptx-utils.js                 # [NEW] Utility library (7 functions)
+    ├── pptxgenjs.md                  # Complete API reference
+    └── slide-types.md                # Slide page types & layouts
 ```
 
-## 快速开始
+## License
 
-### 安装依赖
-
-```bash
-npm install pptxgenjs
-```
-
-### 使用工具库
-
-将 `references/pptx-utils.js` 复制到项目中：
-
-```bash
-cp references/pptx-utils.js slides/utils/pptx-utils.js
-```
-
-在代码中引用：
-
-```javascript
-const { smartImage, pageBadge, colorPalette, layoutGrid, validateColors, makeShadow } = require('./utils/pptx-utils');
-```
-
-### 核心功能示例
-
-#### 智能图片插入
-
-```javascript
-smartImage(slide, './imgs/photo.png', x, y, w, h);
-// 自动处理：等比缩放 + 缺失回退为占位符
-```
-
-#### 颜色校验
-
-```javascript
-const theme = colorPalette({
-  primary: "#22223b",    // # 前缀会被自动移除
-  accent: "#9a8c98",
-  bg: "#f2e9e4"
-});
-```
-
-#### 页码角标
-
-```javascript
-pageBadge(slide, pageNum, theme);           // 圆形样式
-pageBadge(slide, pageNum, theme, { style: 'pill' });  // 胶囊样式
-```
-
-## 更新日志
-
-### v1.1 (2026-04-06)
-
-- 新增 `image-handling.md` 图片处理指南
-- 新增 `pptx-utils.js` 工具库（6 个实用函数）
-- 更新 `SKILL.md` 加入图片检查清单
-- 更新 `pitfalls.md` 加入图片相关陷阱说明
-
-## 许可证
-
-MIT License
+MIT

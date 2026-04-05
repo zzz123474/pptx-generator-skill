@@ -5,7 +5,7 @@ description_zh: "PowerPoint 演示文稿生成"
 description_en: "Generate and edit PowerPoint presentations"
 license: MIT
 metadata:
-  version: "1.0"
+  version: "1.1"
   category: productivity
   sources:
     - https://gitbrent.github.io/PptxGenJS/
@@ -98,21 +98,31 @@ Create one JS file per slide in `slides/` directory. Each file must export a syn
 
 ### Step 6: Compile into Final PPTX
 
-Create `slides/compile.js` to combine all slide modules:
+Create `slides/compile.js` to combine all slide modules. **Copy `pptx-utils.js` into `slides/utils/`** and validate colors before generating:
 
 ```javascript
 // slides/compile.js
 const pptxgen = require('pptxgenjs');
+const path = require('path');
+const { colorPalette, validateColors } = require('./utils/pptx-utils');
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_16x9';
 
-const theme = {
+// Use colorPalette to validate colors at startup (auto-strips # prefix)
+const theme = colorPalette({
   primary: "22223b",    // dark color for backgrounds/text
   secondary: "4a4e69",  // secondary accent
   accent: "9a8c98",     // highlight color
   light: "c9ada7",      // light accent
   bg: "f2e9e4"          // background color
-};
+});
+// Additional colors (also validated):
+var C = colorPalette({}, {
+  white: "FFFFFF",
+  textSecond: "475569",
+  cardBg: "FFFFFF",
+  border: "E2E8F0"
+});
 
 for (let i = 1; i <= 12; i++) {  // adjust count as needed
   const num = String(i).padStart(2, '0');
@@ -129,10 +139,41 @@ Run with: `cd slides && node compile.js`
 
 See [QA Process](references/pitfalls.md#qa-process).
 
+### Image Checklist (Required before QA)
+
+Before running QA, verify all images pass these checks:
+
+```javascript
+// Add to compile.js, before generating slides
+var fs = require('fs');
+var path = require('path');
+var imgDir = path.join(__dirname, 'imgs');
+
+if (fs.existsSync(imgDir)) {
+  var files = fs.readdirSync(imgDir).filter(function(f) {
+    return /\.(png|jpg|jpeg|gif|svg|webp)$/i.test(f);
+  });
+  console.log('[IMAGES] Found ' + files.length + ' image(s) in imgs/');
+  files.forEach(function(f) { console.log('  OK ' + f); });
+} else {
+  console.warn('[IMAGES] WARNING: imgs/ directory does not exist');
+}
+```
+
+**Checklist:**
+- [ ] All image paths use `path.join(__dirname, 'imgs', ...)` -- no absolute paths
+- [ ] All images are referenced via `smartImage()` -- no raw `addImage()` calls
+- [ ] No `#` prefix in any color string (including placeholder colors)
+- [ ] No duplicate `w`/`h` between `addImage` and `sizing` parameter
+- [ ] All images in `slides/imgs/` exist on disk
+- [ ] Page badge on every non-cover slide
+
 ### Output Structure
 
 ```
 slides/
+├── utils/
+│   └── pptx-utils.js    # Utility library (copy from skill references)
 ├── slide-01.js          # Slide modules
 ├── slide-02.js
 ├── ...
@@ -209,15 +250,25 @@ The compile script passes a theme object with these **exact keys**:
 
 ## Page Number Badge (REQUIRED)
 
-All slides **except Cover Page** MUST include a page number badge in the bottom-right corner.
+All slides **except Cover Page** MUST include a page number badge in the bottom-right corner. Use the `pageBadge()` utility for consistency:
 
-- **Position**: x: 9.3", y: 5.1"
+```javascript
+var utils = require('./utils/pptx-utils');
+
+// In every non-cover slide:
+utils.pageBadge(slide, pageNum, theme);                    // Circle badge (default)
+utils.pageBadge(slide, pageNum, theme, { style: 'pill' });  // Pill badge
+utils.pageBadge(slide, pageNum, theme, { pad: true });       // Zero-padded: "03"
+```
+
+- **Position**: x: 12.55", y: 7.0" (circle) or x: 12.25", y: 7.05" (pill)
 - Show current number only (e.g. `3` or `03`), NOT "3/12"
 - Use palette colors, keep subtle
 
-### Circle Badge (Default)
+### Manual Badge (if utils not available)
 
 ```javascript
+// Circle Badge
 slide.addShape(pres.shapes.OVAL, {
   x: 9.3, y: 5.1, w: 0.4, h: 0.4,
   fill: { color: theme.accent }
@@ -228,11 +279,8 @@ slide.addText("3", {
   color: "FFFFFF", bold: true,
   align: "center", valign: "middle"
 });
-```
 
-### Pill Badge
-
-```javascript
+// Pill Badge
 slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
   x: 9.1, y: 5.15, w: 0.6, h: 0.35,
   fill: { color: theme.accent },

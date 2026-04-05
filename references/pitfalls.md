@@ -110,3 +110,76 @@ const makeShadow = () => ({ type: "outer", blur: 6, offset: 2, color: "000000", 
 slide.addShape(pres.shapes.RECTANGLE, { shadow: makeShadow(), ... });
 slide.addShape(pres.shapes.RECTANGLE, { shadow: makeShadow(), ... });
 ```
+
+Or use the `makeShadow()` utility from `pptx-utils.js`:
+
+```javascript
+const { makeShadow } = require('./utils/pptx-utils');
+slide.addShape(pres.shapes.RECTANGLE, { shadow: makeShadow(), ... });
+```
+
+---
+
+## Image-Related Pitfalls
+
+### NEVER hardcode absolute image paths
+
+```javascript
+// WRONG - breaks on other machines
+var IMG_DIR = 'C:\\Users\\YourName\\project\\imgs';
+
+// CORRECT - portable
+var path = require('path');
+var IMG_DIR = path.join(__dirname, 'imgs');
+```
+
+### NEVER duplicate w/h between addImage and sizing
+
+```javascript
+// WRONG - confusing, sizing overrides outer w/h
+slide.addImage({
+  path: img, x: 1, y: 1, w: 5, h: 3,                        // <-- IGNORED
+  sizing: { type: 'contain', w: 5, h: 3 }                      // <-- Actually used
+});
+
+// CORRECT - use smartImage() which handles sizing internally
+var utils = require('./utils/pptx-utils');
+utils.smartImage(slide, img, 1, 1, 5, 3);
+```
+
+### ALWAYS check image existence before insertion
+
+```javascript
+// WRONG - silently produces broken image in PPTX
+slide.addImage({ path: './imgs/missing.png', x: 1, y: 1, w: 4, h: 3 });
+
+// CORRECT - smartImage auto-fallbacks to placeholder
+var utils = require('./utils/pptx-utils');
+utils.smartImage(slide, './imgs/missing.png', 1, 1, 4, 3);
+```
+
+### NEVER use # prefix in placeholder or shape colors
+
+This is the same rule as text colors -- `#` prefix corrupts the file:
+
+```javascript
+// WRONG
+fill: { color: "#F1F5F9" }    // CORRUPTS FILE
+line: { color: "#CBD5E1" }    // CORRUPTS FILE
+
+// CORRECT
+fill: { color: "F1F5F9" }
+line: { color: "CBD5E1" }
+```
+
+### Chinese/special characters in file paths
+
+PptxGenJS handles UTF-8 paths, but manual string concatenation can break them:
+
+```javascript
+// RISKY - manual concatenation may fail with Chinese characters
+var imgPath = __dirname + '/imgs/截图.png';
+
+// SAFE - path.join() handles encoding correctly
+var imgPath = path.join(__dirname, 'imgs', '截图.png');
+```
